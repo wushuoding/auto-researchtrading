@@ -1,10 +1,8 @@
 """
-Exp32: Add Bollinger Band width as 6th signal for vol compression detection.
+Exp105: Vol-adaptive sizing (inverse vol ratio).
+High vol -> smaller sizes, Low vol -> larger sizes. Clamped vol_scale to [0.5, 1.5].
 
-Changes from exp28 (ATR 5.5, score 9.382):
-1. Add BB width signal: bullish when BB width is below median (compression = pending breakout)
-2. Keep MIN_VOTES at 4 but out of 6 signals now
-3. BB compression acts as a quality filter for entries
+Latest baseline (Exp102): Score 20.634.
 """
 
 import numpy as np
@@ -217,7 +215,7 @@ class Strategy:
 
             in_cooldown = (self.bar_count - self.exit_bar.get(symbol, -999)) < COOLDOWN_BARS
 
-            vol_scale = 1.0
+            vol_scale = max(0.5, min(1.5, 1.0 / vol_ratio)) if vol_ratio > 0 else 1.0
             weight = SYMBOL_WEIGHTS.get(symbol, 0.33)
             if high_corr and symbol == "SOL":
                 weight *= 0.5
